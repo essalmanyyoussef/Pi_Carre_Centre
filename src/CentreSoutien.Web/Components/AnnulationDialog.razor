@@ -1,0 +1,48 @@
+<MudDialog>
+    <TitleContent>
+        <MudText Typo="Typo.h6">Annuler le paiement</MudText>
+    </TitleContent>
+
+    <DialogContent>
+        @if (Paiement is not null)
+        {
+            <MudText Typo="Typo.body1" Class="mb-2">
+                Paiement de <strong>@Argent.Afficher(Paiement.Montant)</strong> — @Paiement.EleveNom,
+                @(Paiement.MoisConcerne is null ? LibelleType(Paiement.TypePaiement) : Dates.Mois(Paiement.MoisConcerne)).
+            </MudText>
+            <MudText Typo="Typo.body2" Class="mud-text-secondary mb-4">
+                Le paiement et son reçu ne sont pas supprimés : ils passent en « annulé » et un avoir numéroté est émis.
+                Le solde de l'élève est recalculé sans ce paiement.
+            </MudText>
+        }
+
+        <MudTextField @bind-Value="_motif" Immediate="true" AutoFocus="true"
+                      Label="Motif de l'annulation" Placeholder="Ex. : montant saisi par erreur"
+                      Variant="Variant.Outlined" Lines="2" Required="true" />
+    </DialogContent>
+
+    <DialogActions>
+        <MudButton OnClick="@(() => MudDialog.Cancel())">Retour</MudButton>
+        <MudButton Color="Color.Error" Variant="Variant.Filled" Disabled="@(string.IsNullOrWhiteSpace(_motif))"
+                   OnClick="Confirmer" StartIcon="@Icons.Material.Filled.Cancel">
+            Annuler le paiement
+        </MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter] private IMudDialogInstance MudDialog { get; set; } = default!;
+
+    [Parameter] public PaiementListeItem? Paiement { get; set; }
+
+    private string _motif = "";
+
+    private void Confirmer() => MudDialog.Close(DialogResult.Ok(_motif.Trim()));
+
+    private static string LibelleType(string type) => type switch
+    {
+        "Mensualite" => "mensualité",
+        "FraisInscription" => "frais d'inscription",
+        _ => "autre paiement"
+    };
+}

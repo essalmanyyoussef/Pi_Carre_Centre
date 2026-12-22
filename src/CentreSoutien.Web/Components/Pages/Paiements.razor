@@ -1,0 +1,258 @@
+@page "/paiements"
+@attribute [Authorize(Roles = "Admin,Secretaire")]
+@inject PaiementsRepository Depot
+@inject IDialogService Dialogues
+@inject ISnackbar Notifications
+
+<PageTitle>Paiements</PageTitle>
+
+<div class="entete-page">
+    <div>
+        <MudText Typo="Typo.h5" Class="mb-1">Paiements</MudText>
+        <MudText Typo="Typo.body2" Class="mud-text-secondary">
+            @_lignes.Count paiement(s) affiché(s). Un paiement ne se modifie ni ne se supprime : on l'annule par un avoir numéroté.
+        </MudText>
+    </div>
+    <MudButton Href="/paiements/nouveau" Variant="Variant.Filled" Color="Color.Primary"
+               StartIcon="@Icons.Material.Filled.Add">Nouveau paiement</MudButton>
+</div>
+
+<MudPaper Class="pa-4 mb-4" Elevation="0" Outlined="true">
+    <MudGrid Spacing="2">
+        <MudItem xs="12" sm="6" md="2">
+            <MudSelect T="string" Label="Encaissé en" Value="_mois" ValueChanged="ChangerMois"
+                       Variant="Variant.Outlined" Margin="Margin.Dense" Dense="true">
+                <MudSelectItem T="string" Value="@("")">Tous les mois</MudSelectItem>
+                @foreach (var mois in _moisDisponibles)
+                {
+                    <MudSelectItem T="string" Value="@mois">@Dates.Mois(mois + "-01")</MudSelectItem>
+                }
+            </MudSelect>
+        </MudItem>
+
+        <MudItem xs="12" sm="6" md="2">
+            <MudSelect T="string" Label="Type" Value="_type" ValueChanged="ChangerType"
+                       Variant="Variant.Outlined" Margin="Margin.Dense" Dense="true">
+                <MudSelectItem T="string" Value="@("")">Tous les types</MudSelectItem>
+                <MudSelectItem T="string" Value="@("Mensualite")">Mensualité</MudSelectItem>
+                <MudSelectItem T="string" Value="@("FraisInscription")">Frais d'inscription</MudSelectItem>
+                <MudSelectItem T="string" Value="@("Autre")">Autre</MudSelectItem>
+            </MudSelect>
+        </MudItem>
+
+        <MudItem xs="12" sm="6" md="2">
+            <MudSelect T="string" Label="Mode" Value="_mode" ValueChanged="ChangerMode"
+                       Variant="Variant.Outlined" Margin="Margin.Dense" Dense="true">
+                <MudSelectItem T="string" Value="@("")">Tous les modes</MudSelectItem>
+                <MudSelectItem T="string" Value="@("Espece")">Espèces</MudSelectItem>
+                <MudSelectItem T="string" Value="@("Cheque")">Chèque</MudSelectItem>
+                <MudSelectItem T="string" Value="@("Virement")">Virement</MudSelectItem>
+                <MudSelectItem T="string" Value="@("Autre")">Autre</MudSelectItem>
+            </MudSelect>
+        </MudItem>
+
+        <MudItem xs="12" sm="6" md="3">
+            <MudTextField @bind-Value="_recherche" @bind-Value:after="Charger" Immediate="true"
+                          Label="Élève" Placeholder="Nom ou numéro de dossier"
+                          Variant="Variant.Outlined" Margin="Margin.Dense"
+                          Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Search" />
+        </MudItem>
+
+        <MudItem xs="12" sm="6" md="3" Class="d-flex align-center">
+            <MudSwitch T="bool" @bind-Value="_inclureAnnules" @bind-Value:after="Charger"
+                       Color="Color.Primary" Label="Afficher les annulés" />
+        </MudItem>
+    </MudGrid>
+</MudPaper>
+
+<MudGrid Spacing="3" Class="mb-4">
+    <MudItem xs="12" sm="6" md="4">
+        <MudPaper Class="pa-4 carte-stat" Elevation="0" Outlined="true">
+            <MudText Typo="Typo.overline" Class="mud-text-secondary">Total encaissé</MudText>
+            <MudText Class="valeur">@Argent.Afficher(_totaux.TotalValide)</MudText>
+            <MudText Typo="Typo.caption" Class="mud-text-secondary">@_totaux.NbValide paiement(s) validé(s)</MudText>
+        </MudPaper>
+    </MudItem>
+    <MudItem xs="12" sm="6" md="4">
+        <MudPaper Class="pa-4 carte-stat" Elevation="0" Outlined="true">
+            <MudText Typo="Typo.overline" Class="mud-text-secondary">Annulé par avoir</MudText>
+            <MudText Class="valeur">@Argent.Afficher(_totaux.TotalAnnule)</MudText>
+            <MudText Typo="Typo.caption" Class="mud-text-secondary">@_totaux.NbAnnule paiement(s) annulé(s)</MudText>
+        </MudPaper>
+    </MudItem>
+    <MudItem xs="12" sm="6" md="4">
+        <MudPaper Class="pa-4 carte-stat" Elevation="0" Outlined="true">
+            <MudText Typo="Typo.overline" Class="mud-text-secondary">Paiements affichés</MudText>
+            <MudText Class="valeur">@_lignes.Count</MudText>
+            <MudText Typo="Typo.caption" Class="mud-text-secondary">
+                @(string.IsNullOrEmpty(_mois) ? "toutes périodes" : Dates.Mois(_mois + "-01"))
+            </MudText>
+        </MudPaper>
+    </MudItem>
+</MudGrid>
+
+<MudPaper Elevation="0" Outlined="true">
+    <MudTable T="PaiementListeItem" Items="_lignes" Dense="true" Hover="true" Elevation="0" Breakpoint="Breakpoint.Md">
+        <HeaderContent>
+            <MudTh>Date</MudTh>
+            <MudTh>Reçu</MudTh>
+            <MudTh>Élève</MudTh>
+            <MudTh>Type</MudTh>
+            <MudTh>Mois concerné</MudTh>
+            <MudTh>Mode</MudTh>
+            <MudTh Class="text-right">Montant</MudTh>
+            <MudTh>Statut</MudTh>
+            <MudTh Class="text-right">Actions</MudTh>
+        </HeaderContent>
+        <RowTemplate>
+            <MudTd DataLabel="Date" Class="text-nowrap">@Dates.Afficher(context.DatePaiement)</MudTd>
+            <MudTd DataLabel="Reçu" Class="text-nowrap">
+                @if (context.NumeroRecu is null)
+                {
+                    <span>—</span>
+                }
+                else
+                {
+                    <MudLink Href="@($"/recu/{context.PaiementId}")">n° @context.NumeroRecu</MudLink>
+                }
+            </MudTd>
+            <MudTd DataLabel="Élève">
+                <MudLink Href="@($"/eleves/{context.EleveId}")">@context.EleveNom</MudLink>
+                <div class="mud-text-secondary" style="font-size:.75rem;">@context.Matricule</div>
+            </MudTd>
+            <MudTd DataLabel="Type">@LibelleType(context.TypePaiement)</MudTd>
+            <MudTd DataLabel="Mois concerné">@(context.MoisConcerne is null ? "—" : Dates.Mois(context.MoisConcerne))</MudTd>
+            <MudTd DataLabel="Mode">
+                @LibelleMode(context.ModePaiement)
+                @if (!string.IsNullOrWhiteSpace(context.Reference))
+                {
+                    <div class="mud-text-secondary" style="font-size:.75rem;">@context.Reference</div>
+                }
+            </MudTd>
+            <MudTd DataLabel="Montant" Class="text-right text-nowrap">
+                @if (context.EstValide)
+                {
+                    <span>@Argent.Afficher(context.Montant)</span>
+                }
+                else
+                {
+                    <span style="text-decoration: line-through; color:#98A2B3;">@Argent.Afficher(context.Montant)</span>
+                }
+            </MudTd>
+            <MudTd DataLabel="Statut">
+                @if (context.EstValide)
+                {
+                    <MudChip T="string" Size="Size.Small" Color="Color.Success" Variant="Variant.Text">Validé</MudChip>
+                }
+                else
+                {
+                    <MudChip T="string" Size="Size.Small" Color="Color.Error" Variant="Variant.Text">Annulé</MudChip>
+                    @if (context.AvoirNumero is not null)
+                    {
+                        <div class="mud-text-secondary" style="font-size:.75rem;">avoir n° @context.AvoirNumero</div>
+                    }
+                }
+            </MudTd>
+            <MudTd DataLabel="Actions" Class="text-right text-nowrap">
+                <MudIconButton Icon="@Icons.Material.Filled.Print" Size="Size.Small" Color="Color.Default"
+                               Href="@($"/recu/{context.PaiementId}")" title="Voir le reçu" />
+                @if (context.EstValide)
+                {
+                    <MudIconButton Icon="@Icons.Material.Filled.Cancel" Size="Size.Small" Color="Color.Error"
+                                   OnClick="@(() => Annuler(context))" title="Annuler le paiement (avoir)" />
+                }
+            </MudTd>
+        </RowTemplate>
+        <NoRecordsContent>
+            <MudText Typo="Typo.body2" Class="pa-6 mud-text-secondary">Aucun paiement ne correspond à ces filtres.</MudText>
+        </NoRecordsContent>
+    </MudTable>
+</MudPaper>
+
+@code {
+    [CascadingParameter] private Task<AuthenticationState>? AuthState { get; set; }
+
+    private List<PaiementListeItem> _lignes = new();
+    private TotauxPaiements _totaux = new();
+    private List<string> _moisDisponibles = new();
+
+    private string _mois = "";
+    private string _type = "";
+    private string _mode = "";
+    private string? _recherche;
+    private bool _inclureAnnules = true;
+    private string _utilisateur = "systeme";
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (AuthState is not null)
+        {
+            var etat = await AuthState;
+            _utilisateur = etat.User.FindFirst(System.Security.Claims.ClaimTypes.GivenName)?.Value
+                           ?? etat.User.Identity?.Name
+                           ?? "systeme";
+        }
+
+        _moisDisponibles = Depot.MoisDisponibles().ToList();
+        Charger();
+    }
+
+    private void ChangerMois(string valeur) { _mois = valeur; Charger(); }
+    private void ChangerType(string valeur) { _type = valeur; Charger(); }
+    private void ChangerMode(string valeur) { _mode = valeur; Charger(); }
+
+    private FiltrePaiements Filtre() => new()
+    {
+        Mois = string.IsNullOrWhiteSpace(_mois) ? null : _mois,
+        Type = string.IsNullOrWhiteSpace(_type) ? null : _type,
+        Mode = string.IsNullOrWhiteSpace(_mode) ? null : _mode,
+        Recherche = _recherche,
+        InclureAnnules = _inclureAnnules
+    };
+
+    private void Charger()
+    {
+        var filtre = Filtre();
+        _lignes = Depot.Rechercher(filtre).ToList();
+        _totaux = Depot.Totaux(filtre);
+    }
+
+    private async Task Annuler(PaiementListeItem ligne)
+    {
+        var parametres = new DialogParameters { ["Paiement"] = ligne };
+        var dialogue = await Dialogues.ShowAsync<AnnulationDialog>("Annuler le paiement", parametres);
+
+        var resultat = await dialogue.Result;
+        if (resultat is null || resultat.Canceled || resultat.Data is not string motif || string.IsNullOrWhiteSpace(motif))
+        {
+            return;
+        }
+
+        try
+        {
+            var avoir = Depot.AnnulerPaiement(ligne.PaiementId, motif, _utilisateur);
+            Notifications.Add($"Paiement annulé. Avoir n° {avoir.Numero} émis.", Severity.Success);
+            _moisDisponibles = Depot.MoisDisponibles().ToList();
+            Charger();
+        }
+        catch (Exception ex)
+        {
+            Notifications.Add("Annulation impossible : " + ex.Message, Severity.Error);
+        }
+    }
+
+    private static string LibelleType(string type) => type switch
+    {
+        "Mensualite" => "Mensualité",
+        "FraisInscription" => "Frais d'inscription",
+        _ => "Autre"
+    };
+
+    private static string LibelleMode(string mode) => mode switch
+    {
+        "Espece" => "Espèces",
+        "Cheque" => "Chèque",
+        "Virement" => "Virement",
+        _ => "Autre"
+    };
+}

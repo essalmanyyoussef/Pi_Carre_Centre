@@ -1,0 +1,60 @@
+<MudNavMenu Class="py-2">
+    <MudNavLink Href="" Match="NavLinkMatch.All" Icon="@Icons.Material.Filled.Dashboard">
+        Tableau de bord
+    </MudNavLink>
+
+    <AuthorizeView Roles="Admin,Secretaire,Lecture">
+        <MudNavLink Href="eleves" Match="NavLinkMatch.Prefix" Icon="@Icons.Material.Filled.Groups">
+            Élèves
+        </MudNavLink>
+    </AuthorizeView>
+
+    <AuthorizeView Roles="Admin,Secretaire">
+        <MudNavLink Href="inscriptions" Icon="@Icons.Material.Filled.HowToReg">
+            Inscriptions
+        </MudNavLink>
+        <MudNavLink Href="groupes" Icon="@Icons.Material.Filled.Class">
+            Groupes
+        </MudNavLink>
+        <MudNavLink Href="emploi-du-temps" Icon="@Icons.Material.Filled.CalendarMonth">
+            Emploi du temps
+        </MudNavLink>
+    </AuthorizeView>
+
+    <AuthorizeView Roles="Admin,Secretaire,Professeur">
+        <MudNavLink Href="presences" Icon="@Icons.Material.Filled.FactCheck">
+            Présences
+        </MudNavLink>
+    </AuthorizeView>
+
+    <AuthorizeView Roles="Admin,Secretaire">
+        <MudNavLink Href="paiements" Icon="@Icons.Material.Filled.Payments">
+            Paiements
+        </MudNavLink>
+    </AuthorizeView>
+
+    <AuthorizeView Roles="Admin">
+        <MudNavLink Href="enseignants" Icon="@Icons.Material.Filled.Badge">
+            Enseignants
+        </MudNavLink>
+    </AuthorizeView>
+
+    <AuthorizeView Roles="Admin,Secretaire">
+        <MudNavLink Href="rapports" Icon="@Icons.Material.Filled.Assessment">
+            Rapports
+        </MudNavLink>
+    </AuthorizeView>
+
+    <AuthorizeView Roles="Admin">
+        <MudNavLink Href="parametres" Icon="@Icons.Material.Filled.Settings">
+            Paramètres
+        </MudNavLink>
+    </AuthorizeView>
+
+    <AuthorizeView Roles="Professeur">
+        <MudDivider Class="my-2" />
+        <MudNavLink Href="mes-groupes" Icon="@Icons.Material.Filled.School">
+            Mes groupes
+        </MudNavLink>
+    </AuthorizeView>
+</MudNavMenu>

@@ -1,0 +1,209 @@
+@page "/recu/{PaiementId:long}"
+@attribute [Authorize(Roles = "Admin,Secretaire")]
+@layout ImpressionLayout
+@inject PaiementsRepository Depot
+@inject ParametresRepository Parametres
+@inject IJSRuntime JS
+
+<PageTitle>Reçu</PageTitle>
+
+<style>
+    @((MarkupString)_reglePage)
+</style>
+
+<div class="barre-impression sans-impression">
+    <MudButton Href="/paiements" Variant="Variant.Text" StartIcon="@Icons.Material.Filled.ArrowBack">
+        Retour aux paiements
+    </MudButton>
+
+    <MudSpacer />
+
+    <span class="mud-text-secondary" style="font-size:.8rem;">Format d'impression</span>
+    <MudButtonGroup OverrideStyles="false">
+        <MudButton OnClick="@(() => ChoisirFormat(false))"
+                   Variant="@(_format80 ? Variant.Outlined : Variant.Filled)"
+                   Color="@(_format80 ? Color.Default : Color.Primary)" Size="Size.Small">A4</MudButton>
+        <MudButton OnClick="@(() => ChoisirFormat(true))"
+                   Variant="@(_format80 ? Variant.Filled : Variant.Outlined)"
+                   Color="@(_format80 ? Color.Primary : Color.Default)" Size="Size.Small">Ticket 80 mm</MudButton>
+    </MudButtonGroup>
+
+    <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Print"
+               OnClick="Imprimer" Class="ml-2">
+        Imprimer
+    </MudButton>
+</div>
+
+@if (_recu is null)
+{
+    <div style="padding:2rem;">
+        <MudAlert Severity="Severity.Warning" Variant="Variant.Outlined">
+            Paiement introuvable.
+        </MudAlert>
+    </div>
+}
+else
+{
+    <div class="recu @(_format80 ? "recu--80" : "recu--a4")">
+        <div class="recu-entete">
+            <div class="recu-centre">
+                <div class="recu-nom-centre">@NomCentre</div>
+                @if (!string.IsNullOrWhiteSpace(Adresse))
+                {
+                    <div>@Adresse</div>
+                }
+                @if (!string.IsNullOrWhiteSpace(VilleEtTelephone))
+                {
+                    <div>@VilleEtTelephone</div>
+                }
+            </div>
+            <div class="recu-bloc-numero">
+                <div class="recu-titre">@(_recu.TypeRecu == "Avoir" ? "AVOIR" : "REÇU")</div>
+                <div class="recu-numero">N° @NumeroAffiche</div>
+                <div>@Dates.Afficher(_recu.DateRecu ?? _recu.DatePaiement)</div>
+            </div>
+        </div>
+
+        <table class="recu-table">
+            <tbody>
+                <tr>
+                    <th>Élève</th>
+                    <td>@_recu.EleveNom</td>
+                    <th>Dossier</th>
+                    <td>@_recu.Matricule</td>
+                </tr>
+                <tr>
+                    <th>Objet</th>
+                    <td colspan="3">@Objet</td>
+                </tr>
+                <tr>
+                    <th>Mode</th>
+                    <td>@LibelleMode(_recu.ModePaiement)@(string.IsNullOrWhiteSpace(_recu.Reference) ? "" : $" — {_recu.Reference}")</td>
+                    <th>Payeur</th>
+                    <td>@(string.IsNullOrWhiteSpace(_recu.PayeurNom) ? "—" : _recu.PayeurNom)</td>
+                </tr>
+                @if (!string.IsNullOrWhiteSpace(_recu.Observation))
+                {
+                    <tr>
+                        <th>Observation</th>
+                        <td colspan="3">@_recu.Observation</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+
+        <div class="recu-montant">
+            <span>Montant</span>
+            <span>@Argent.Afficher(_recu.Montant)</span>
+        </div>
+
+        <div class="recu-lettres">
+            Arrêté à la somme de : <em>@MontantEnLettres</em>
+        </div>
+
+        <div class="recu-signature">Signature et cachet du centre</div>
+
+        @if (_recu.EstAnnule)
+        {
+            <div class="recu-annule">ANNULÉ</div>
+            <div style="font-size:.85em; margin-top:6px;">
+                Annulé le @Dates.Afficher(_recu.DateAnnulation)@(string.IsNullOrWhiteSpace(_recu.AnnulePar) ? "" : $" par {_recu.AnnulePar}").
+                @if (!string.IsNullOrWhiteSpace(_recu.MotifAnnulation))
+                {
+                    <span>Motif : @_recu.MotifAnnulation.</span>
+                }
+            </div>
+        }
+    </div>
+}
+
+@code {
+    [Parameter] public long PaiementId { get; set; }
+
+    private PaiementRecu? _recu;
+    private Dictionary<string, string> _parametres = new();
+    private bool _format80;
+
+    private string _reglePage => _format80
+        ? "@page { size: 80mm 200mm; margin: 3mm; }"
+        : "@page { size: A4; margin: 12mm; }";
+
+    private string NomCentre => _parametres.TryGetValue("NomCentre", out var v) && !string.IsNullOrWhiteSpace(v)
+        ? v : "Centre de soutien scolaire";
+
+    private string Adresse => _parametres.TryGetValue("Adresse", out var v) ? v : "";
+
+    private string VilleEtTelephone
+    {
+        get
+        {
+            var ville = _parametres.TryGetValue("Ville", out var v1) ? v1 : "";
+            var telephone = _parametres.TryGetValue("Telephone", out var v2) ? v2 : "";
+            return string.Join(" — ", new[] { ville, telephone }.Where(s => !string.IsNullOrWhiteSpace(s)));
+        }
+    }
+
+    private string NumeroAffiche => FormaterNumero(
+        _parametres.TryGetValue("FormatNumeroRecu", out var modele) ? modele : null,
+        _recu?.AnneeLibelle ?? "",
+        _recu?.Numero);
+
+    private string Objet => _recu is null
+        ? ""
+        : _recu.TypePaiement switch
+        {
+            "Mensualite" => "Mensualité — " + Dates.Mois(_recu.MoisConcerne),
+            "FraisInscription" => "Frais d'inscription",
+            _ => "Autre paiement"
+        };
+
+    private string MontantEnLettres => _recu is null
+        ? ""
+        : NombreEnLettres.Montant(_recu.Montant, DeviseEnToutesLettres());
+
+    /// <summary>Le paramètre Devise contient un code (MAD) : on l'écrit en toutes lettres sur le reçu.</summary>
+    private string DeviseEnToutesLettres()
+    {
+        var code = _parametres.TryGetValue("Devise", out var valeur) ? (valeur ?? "").Trim().ToUpperInvariant() : "MAD";
+        return code switch
+        {
+            "MAD" or "DH" or "DHS" or "DIRHAM" or "DIRHAMS" => "dirham",
+            "EUR" or "EURO" or "EUROS" => "euro",
+            "USD" or "DOLLAR" or "DOLLARS" => "dollar",
+            "" => "dirham",
+            _ => code.ToLowerInvariant()
+        };
+    }
+
+    protected override void OnParametersSet()
+    {
+        _parametres = Parametres.Tous().ToDictionary(p => p.Key, p => p.Value);
+        _recu = Depot.ChargerRecu(PaiementId);
+    }
+
+    private void ChoisirFormat(bool ticket) => _format80 = ticket;
+
+    private async Task Imprimer() => await JS.InvokeVoidAsync("print");
+
+    private static string FormaterNumero(string? modele, string annee, long? numero)
+    {
+        if (numero is null)
+        {
+            return "—";
+        }
+
+        modele = string.IsNullOrWhiteSpace(modele) ? "{Annee}-{Numero:000000}" : modele;
+        var texte = modele.Replace("{Annee}", annee);
+        texte = System.Text.RegularExpressions.Regex.Replace(
+            texte, @"\{Numero:([^}]+)\}", m => numero.Value.ToString(m.Groups[1].Value));
+        return texte;
+    }
+
+    private static string LibelleMode(string mode) => mode switch
+    {
+        "Espece" => "Espèces",
+        "Cheque" => "Chèque",
+        "Virement" => "Virement",
+        _ => "Autre"
+    };
+}

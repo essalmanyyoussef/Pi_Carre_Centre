@@ -1,0 +1,15 @@
+@page "/acces-refuse"
+@attribute [AllowAnonymous]
+
+<PageTitle>Accès refusé</PageTitle>
+
+<MudPaper Class="pa-8" Elevation="0" Outlined="true">
+    <MudIcon Icon="@Icons.Material.Filled.Lock" Color="Color.Warning" Size="Size.Large" />
+    <MudText Typo="Typo.h5" Class="mt-4">Accès refusé</MudText>
+    <MudText Typo="Typo.body1" Class="mt-2">
+        Votre profil ne permet pas d'ouvrir cette page. Contactez l'administrateur du centre si vous pensez qu'il s'agit d'une erreur.
+    </MudText>
+    <MudButton Href="/" Variant="Variant.Filled" Color="Color.Primary" Class="mt-6" StartIcon="@Icons.Material.Filled.Dashboard">
+        Retour au tableau de bord
+    </MudButton>
+</MudPaper>

@@ -1,0 +1,336 @@
+@page "/eleves/{Id:long}"
+@attribute [Authorize(Roles = "Admin,Secretaire,Lecture")]
+@inject ElevesRepository Depot
+
+<PageTitle>@(_fiche is null ? "Élève" : _fiche.Eleve.NomComplet)</PageTitle>
+
+@if (_fiche is null)
+{
+    <MudAlert Severity="Severity.Warning" Variant="Variant.Outlined">
+        Élève introuvable. Il a peut-être été supprimé.
+    </MudAlert>
+    <MudButton Href="/eleves" Variant="Variant.Text" Color="Color.Primary" Class="mt-4" StartIcon="@Icons.Material.Filled.ArrowBack">
+        Retour à la liste
+    </MudButton>
+}
+else
+{
+    <div class="entete-page">
+        <div>
+            <MudButton Href="/eleves" Variant="Variant.Text" Color="Color.Primary" Size="Size.Small"
+                       StartIcon="@Icons.Material.Filled.ArrowBack" Class="px-0 mb-2">
+                Élèves
+            </MudButton>
+            <MudText Typo="Typo.h5" Class="mb-1">@_fiche.Eleve.NomComplet</MudText>
+            <div class="d-flex align-center flex-wrap gap-2">
+                <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined">Dossier @_fiche.Eleve.Matricule</MudChip>
+                @if (_fiche.Eleve.EstActif)
+                {
+                    <MudChip T="string" Size="Size.Small" Color="Color.Success" Variant="Variant.Text">Actif</MudChip>
+                }
+                else
+                {
+                    <MudChip T="string" Size="Size.Small" Color="Color.Default" Variant="Variant.Text">Inactif</MudChip>
+                }
+                @foreach (var niveau in _fiche.InscriptionsActives.Select(i => i.Niveau).Distinct())
+                {
+                    <MudChip T="string" Size="Size.Small" Color="Color.Info" Variant="Variant.Text">@niveau</MudChip>
+                }
+            </div>
+        </div>
+    </div>
+
+    <MudGrid Spacing="3">
+        <MudItem xs="12" lg="8">
+            <MudPaper Class="pa-5 mb-3" Elevation="0" Outlined="true">
+                <MudText Typo="Typo.subtitle1" Class="mb-3">Identité</MudText>
+                <MudGrid Spacing="2">
+                    <MudItem xs="12" sm="6" md="4">
+                        <MudText Typo="Typo.caption" Class="mud-text-secondary">Nom et prénom</MudText>
+                        <MudText>@_fiche.Eleve.NomComplet</MudText>
+                    </MudItem>
+                    <MudItem xs="12" sm="6" md="4">
+                        <MudText Typo="Typo.caption" Class="mud-text-secondary">Date de naissance</MudText>
+                        <MudText>@Dates.Afficher(_fiche.Eleve.DateNaissance)</MudText>
+                    </MudItem>
+                    <MudItem xs="12" sm="6" md="4">
+                        <MudText Typo="Typo.caption" Class="mud-text-secondary">Sexe</MudText>
+                        <MudText>@(_fiche.Eleve.Sexe == "F" ? "Féminin" : _fiche.Eleve.Sexe == "M" ? "Masculin" : "—")</MudText>
+                    </MudItem>
+                    <MudItem xs="12" sm="6" md="4">
+                        <MudText Typo="Typo.caption" Class="mud-text-secondary">Établissement</MudText>
+                        <MudText>@(string.IsNullOrWhiteSpace(_fiche.Eleve.Ecole) ? "—" : _fiche.Eleve.Ecole)</MudText>
+                    </MudItem>
+                    <MudItem xs="12" sm="6" md="4">
+                        <MudText Typo="Typo.caption" Class="mud-text-secondary">Niveau scolaire</MudText>
+                        <MudText>@(string.IsNullOrWhiteSpace(_fiche.Eleve.NiveauScolaire) ? "—" : _fiche.Eleve.NiveauScolaire)</MudText>
+                    </MudItem>
+                    <MudItem xs="12" sm="6" md="4">
+                        <MudText Typo="Typo.caption" Class="mud-text-secondary">Téléphone de l'élève</MudText>
+                        <MudText>@(string.IsNullOrWhiteSpace(_fiche.Eleve.TelephoneEleve) ? "—" : _fiche.Eleve.TelephoneEleve)</MudText>
+                    </MudItem>
+                </MudGrid>
+
+                <MudDivider Class="my-4" />
+
+                <MudText Typo="Typo.subtitle1" Class="mb-3">Contact du parent</MudText>
+                <MudGrid Spacing="2">
+                    <MudItem xs="12" sm="6" md="4">
+                        <MudText Typo="Typo.caption" Class="mud-text-secondary">Nom</MudText>
+                        <MudText>@(string.IsNullOrWhiteSpace(_fiche.Eleve.NomParent) ? "—" : _fiche.Eleve.NomParent)</MudText>
+                    </MudItem>
+                    <MudItem xs="12" sm="6" md="4">
+                        <MudText Typo="Typo.caption" Class="mud-text-secondary">Téléphone</MudText>
+                        <MudText>@(string.IsNullOrWhiteSpace(_fiche.Eleve.TelephoneParent) ? "—" : _fiche.Eleve.TelephoneParent)</MudText>
+                    </MudItem>
+                    <MudItem xs="12" sm="6" md="4">
+                        <MudText Typo="Typo.caption" Class="mud-text-secondary">E-mail</MudText>
+                        <MudText>@(string.IsNullOrWhiteSpace(_fiche.Eleve.EmailParent) ? "—" : _fiche.Eleve.EmailParent)</MudText>
+                    </MudItem>
+                    <MudItem xs="12">
+                        <MudText Typo="Typo.caption" Class="mud-text-secondary">Adresse</MudText>
+                        <MudText>@(string.IsNullOrWhiteSpace(_fiche.Eleve.Adresse) ? "—" : _fiche.Eleve.Adresse)</MudText>
+                    </MudItem>
+                </MudGrid>
+            </MudPaper>
+
+            <MudPaper Class="pa-5 mb-3" Elevation="0" Outlined="true">
+                <MudText Typo="Typo.subtitle1" Class="mb-3">Matières et groupes</MudText>
+
+                @if (_fiche.Inscriptions.Count == 0)
+                {
+                    <MudText Typo="Typo.body2" Class="mud-text-secondary">Aucune inscription enregistrée.</MudText>
+                }
+                else
+                {
+                    <MudSimpleTable Dense="true">
+                        <thead>
+                            <tr>
+                                <th>Matière</th>
+                                <th>Groupe</th>
+                                <th>Niveau</th>
+                                <th>Professeur</th>
+                                <th>Salle</th>
+                                <th>Début</th>
+                                <th>Statut</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var inscription in _fiche.Inscriptions)
+                            {
+                                <tr>
+                                    <td>
+                                        <span class="pastille-matiere" style="background:@(string.IsNullOrWhiteSpace(inscription.Couleur) ? "#98A2B3" : inscription.Couleur)"></span>
+                                        @inscription.Matiere
+                                    </td>
+                                    <td>@inscription.GroupeCode</td>
+                                    <td>@inscription.Niveau@(string.IsNullOrWhiteSpace(inscription.Filiere) ? "" : $" · {inscription.Filiere}")</td>
+                                    <td>@inscription.Professeur</td>
+                                    <td>@inscription.Salle</td>
+                                    <td>@Dates.Afficher(inscription.DateDebut)</td>
+                                    <td>
+                                        @if (inscription.Statut == "Active")
+                                        {
+                                            <MudChip T="string" Size="Size.Small" Color="Color.Success" Variant="Variant.Text">Active</MudChip>
+                                        }
+                                        else
+                                        {
+                                            <MudChip T="string" Size="Size.Small" Color="Color.Default" Variant="Variant.Text">Arrêtée</MudChip>
+                                        }
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </MudSimpleTable>
+                }
+            </MudPaper>
+
+            <MudPaper Class="pa-5 mb-3" Elevation="0" Outlined="true">
+                <MudText Typo="Typo.subtitle1" Class="mb-3">Emploi du temps</MudText>
+
+                @if (_fiche.Creneaux.Count == 0)
+                {
+                    <MudText Typo="Typo.body2" Class="mud-text-secondary">Aucun créneau hebdomadaire pour cet élève.</MudText>
+                }
+                else
+                {
+                    <MudSimpleTable Dense="true">
+                        <thead>
+                            <tr>
+                                <th>Jour</th>
+                                <th>Horaire</th>
+                                <th>Matière</th>
+                                <th>Groupe</th>
+                                <th>Salle</th>
+                                <th>Professeur</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var creneau in _fiche.Creneaux)
+                            {
+                                <tr>
+                                    <td>@Dates.JourDeLaSemaine(creneau.JourSemaine)</td>
+                                    <td>@creneau.HeureDebut – @creneau.HeureFin</td>
+                                    <td>@creneau.Matiere</td>
+                                    <td>@creneau.GroupeCode</td>
+                                    <td>@creneau.Salle</td>
+                                    <td>@creneau.Professeur</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </MudSimpleTable>
+                }
+            </MudPaper>
+
+
+        </MudItem>
+
+        <MudItem xs="12" lg="4">
+            <MudPaper Class="pa-5 mb-3" Elevation="0" Outlined="true">
+                <MudText Typo="Typo.overline" Class="mud-text-secondary">Reste à payer</MudText>
+                <MudText Typo="Typo.h3" Color="@(_fiche.Solde.EstAJour ? Color.Success : Color.Error)" Class="mt-1">
+                    @Argent.Afficher(Math.Abs(_fiche.Solde.Reste))
+                </MudText>
+                <MudText Typo="Typo.caption" Class="mud-text-secondary">
+                    @(_fiche.Solde.Reste < 0 ? "Avance versée par la famille" : _fiche.Solde.EstAJour ? "Compte à jour" : "Montant restant dû")
+                </MudText>
+
+                <MudDivider Class="my-4" />
+
+                <div class="ligne-solde">
+                    <span>Total dû</span>
+                    <strong>@Argent.Afficher(_fiche.Solde.TotalDu)</strong>
+                </div>
+                <div class="ligne-solde">
+                    <span>Total payé</span>
+                    <strong>@Argent.Afficher(_fiche.Solde.TotalPaye)</strong>
+                </div>
+                <MudText Typo="Typo.caption" Class="mt-3 mud-text-secondary">@_fiche.Solde.Detail</MudText>
+            </MudPaper>
+
+            <MudPaper Class="pa-5" Elevation="0" Outlined="true">
+                <MudText Typo="Typo.subtitle1" Class="mb-3">Assiduité</MudText>
+
+                @if (_fiche.Presences.Total == 0)
+                {
+                    <MudText Typo="Typo.body2" Class="mud-text-secondary">
+                        Aucune séance pointée pour cet élève.
+                    </MudText>
+                }
+                else
+                {
+                    <div class="d-flex align-center mb-2">
+                        <MudText Typo="Typo.h4" Class="mr-3" Style="white-space:nowrap;">@_fiche.Presences.TauxPresence %</MudText>
+                        <MudProgressLinear Value="@_fiche.Presences.TauxPresence" Color="@CouleurAssiduite" Class="flex-grow-1" Rounded="true" />
+                    </div>
+                    <MudText Typo="Typo.body2" Class="mud-text-secondary mb-3">
+                        @(_fiche.Presences.Presents + _fiche.Presences.Retards) présence(s) sur @_fiche.Presences.Total séance(s) pointée(s)
+                    </MudText>
+
+                    <div class="ligne-solde"><span>Présent</span><strong>@_fiche.Presences.Presents</strong></div>
+                    <div class="ligne-solde"><span>Retard</span><strong>@_fiche.Presences.Retards</strong></div>
+                    <div class="ligne-solde"><span>Absent</span><strong>@_fiche.Presences.Absents</strong></div>
+                    <div class="ligne-solde"><span>Absence justifiée</span><strong>@_fiche.Presences.Justifies</strong></div>
+
+                    <MudText Typo="Typo.caption" Class="mt-3 mud-text-secondary">
+                        @_fiche.SeancesPrevues séance(s) prévue(s) depuis l'inscription.
+                    </MudText>
+                }
+            </MudPaper>
+        </MudItem>
+    </MudGrid>
+
+    <MudPaper Class="pa-5 mt-3" Elevation="0" Outlined="true">
+        <div class="d-flex align-center justify-space-between mb-3">
+            <MudText Typo="Typo.subtitle1">Paiements</MudText>
+            <MudText Typo="Typo.body2" Class="mud-text-secondary">@_fiche.Paiements.Count paiement(s)</MudText>
+        </div>
+
+        @if (_fiche.Paiements.Count == 0)
+        {
+            <MudText Typo="Typo.body2" Class="mud-text-secondary">Aucun paiement enregistré.</MudText>
+        }
+        else
+        {
+            <MudSimpleTable Dense="true">
+                <thead>
+                    <tr>
+                        <th>Date</th>
+                        <th>Type</th>
+                        <th>Mois</th>
+                        <th>Mode</th>
+                        <th>Reçu</th>
+                        <th>Statut</th>
+                        <th class="text-right">Montant</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var paiement in _fiche.Paiements)
+                    {
+                        <tr>
+                            <td>@Dates.Afficher(paiement.DatePaiement)</td>
+                            <td>@LibelleType(paiement.TypePaiement)</td>
+                            <td>@(paiement.MoisConcerne is null ? "—" : Dates.Mois(paiement.MoisConcerne))</td>
+                            <td>@paiement.ModePaiement@(string.IsNullOrWhiteSpace(paiement.Reference) ? "" : $" · {paiement.Reference}")</td>
+                            <td class="text-nowrap">
+                                    @if (paiement.NumeroRecu is null)
+                                    {
+                                        <span>—</span>
+                                    }
+                                    else
+                                    {
+                                        <MudLink Href="@($"/recu/{paiement.PaiementId}")">n° @paiement.NumeroRecu</MudLink>
+                                    }
+                                </td>
+                            <td>
+                                @if (paiement.Statut == "Valide")
+                                {
+                                    <MudChip T="string" Size="Size.Small" Color="Color.Success" Variant="Variant.Text">Validé</MudChip>
+                                }
+                                else
+                                {
+                                    <MudChip T="string" Size="Size.Small" Color="Color.Error" Variant="Variant.Text">Annulé (avoir)</MudChip>
+                                }
+                            </td>
+                            <td class="text-right text-nowrap">
+                                @if (paiement.Statut == "Valide")
+                                {
+                                    <span>@Argent.Afficher(paiement.Montant)</span>
+                                }
+                                else
+                                {
+                                    <span style="text-decoration: line-through; color:#98A2B3;">@Argent.Afficher(paiement.Montant)</span>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </MudSimpleTable>
+        }
+    </MudPaper>
+}
+
+@code {
+    [Parameter] public long Id { get; set; }
+
+    private FicheEleve? _fiche;
+
+    private Color CouleurAssiduite => _fiche!.Presences.TauxPresence switch
+    {
+        >= 85 => Color.Success,
+        >= 65 => Color.Warning,
+        _ => Color.Error
+    };
+
+    protected override void OnParametersSet()
+    {
+        _fiche = Depot.ChargerFiche(Id);
+    }
+
+    private static string LibelleType(string type) => type switch
+    {
+        "Mensualite" => "Mensualité",
+        "FraisInscription" => "Frais d'inscription",
+        _ => "Autre"
+    };
+}

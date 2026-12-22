@@ -1,0 +1,428 @@
+html, body {
+    font-family: 'Roboto', 'Segoe UI', system-ui, sans-serif;
+    margin: 0;
+}
+
+h1:focus {
+    outline: none;
+}
+
+/* ---------- Connexion ---------- */
+.login-page {
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: linear-gradient(140deg, #1B5E5A 0%, #14413E 55%, #0E2E2C 100%);
+    padding: 1.5rem;
+    box-sizing: border-box;
+}
+
+.login-card {
+    width: 100%;
+    max-width: 420px;
+    background: #fff;
+    border-radius: 16px;
+    padding: 2.5rem 2.25rem 2rem;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, .28);
+}
+
+.login-marque {
+    display: flex;
+    align-items: center;
+    gap: .85rem;
+    margin-bottom: 1.75rem;
+}
+
+.login-logo {
+    width: 48px;
+    height: 48px;
+    border-radius: 12px;
+    background: #1B5E5A;
+    color: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    font-size: 1.1rem;
+    letter-spacing: .5px;
+}
+
+.login-marque h1 {
+    font-size: 1.15rem;
+    font-weight: 600;
+    margin: 0;
+    color: #1F2933;
+}
+
+.login-marque p {
+    margin: .15rem 0 0;
+    font-size: .82rem;
+    color: #667085;
+}
+
+.login-card label {
+    display: block;
+    font-size: .82rem;
+    font-weight: 500;
+    color: #344054;
+    margin: 1rem 0 .35rem;
+}
+
+.login-card input {
+    width: 100%;
+    box-sizing: border-box;
+    padding: .7rem .85rem;
+    font-size: .95rem;
+    border: 1px solid #D0D5DD;
+    border-radius: 8px;
+    outline: none;
+    transition: border-color .15s, box-shadow .15s;
+}
+
+.login-card input:focus {
+    border-color: #1B5E5A;
+    box-shadow: 0 0 0 3px rgba(27, 94, 90, .15);
+}
+
+.login-card button {
+    width: 100%;
+    margin-top: 1.6rem;
+    padding: .8rem;
+    font-size: .98rem;
+    font-weight: 600;
+    color: #fff;
+    background: #1B5E5A;
+    border: 0;
+    border-radius: 8px;
+    cursor: pointer;
+}
+
+.login-card button:hover {
+    background: #14413E;
+}
+
+.login-erreur {
+    background: #FEF3F2;
+    border: 1px solid #FDA29B;
+    color: #B42318;
+    border-radius: 8px;
+    padding: .7rem .85rem;
+    font-size: .86rem;
+    margin-bottom: .5rem;
+}
+
+.login-note {
+    margin-top: 1.5rem;
+    font-size: .78rem;
+    color: #667085;
+    text-align: center;
+}
+
+/* ---------- Application ---------- */
+.app-titre {
+    font-weight: 600 !important;
+    letter-spacing: .2px;
+    white-space: nowrap;
+}
+
+.recherche-haut {
+    width: min(420px, 42vw);
+    margin-right: .5rem;
+}
+
+.recherche-haut .mud-input-control {
+    background: #fff;
+    border-radius: 8px;
+}
+
+.recherche-haut .mud-input-root {
+    color: #1F2933 !important;
+}
+
+.recherche-haut .mud-input-outlined-border {
+    border-color: #fff;
+}
+
+.recherche-haut input::placeholder {
+    color: #667085 !important;
+    opacity: 1;
+}
+
+.recherche-haut .mud-input-adornment {
+    color: #667085;
+}
+
+.text-nowrap {
+    white-space: nowrap;
+}
+
+.bouton-utilisateur {
+    text-transform: none !important;
+}
+
+.utilisateur {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    line-height: 1.15;
+}
+
+.utilisateur-nom {
+    font-size: .82rem;
+    font-weight: 600;
+}
+
+.utilisateur-role {
+    font-size: .68rem;
+    opacity: .85;
+}
+
+.app-entete-menu {
+    background: #F4F6F8;
+    border-bottom: 1px solid #E4E7EC;
+}
+
+.app-entete-menu-texte {
+    font-weight: 600;
+    letter-spacing: .4px;
+    text-transform: uppercase;
+    font-size: .72rem !important;
+    color: #667085;
+}
+
+.chargement {
+    display: flex;
+    justify-content: center;
+    padding: 4rem;
+}
+
+.entete-page {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 1rem;
+    flex-wrap: wrap;
+    margin-bottom: 1.25rem;
+}
+
+.entete-page .recherche-liste {
+    width: min(340px, 100%);
+}
+
+.carte-stat {
+    height: 100%;
+}
+
+.carte-stat .valeur {
+    font-size: 1.75rem;
+    font-weight: 600;
+    line-height: 1.2;
+}
+
+.ligne-solde {
+    display: flex;
+    justify-content: space-between;
+    font-size: .88rem;
+    padding: .25rem 0;
+    color: #475467;
+}
+
+.ligne-solde strong {
+    color: #1F2933;
+}
+
+.placeholder {
+    text-align: center;
+    padding: 1.5rem 0;
+}
+
+.lien-ligne {
+    cursor: pointer;
+}
+
+.pastille-matiere {
+    display: inline-block;
+    width: .6rem;
+    height: .6rem;
+    border-radius: 50%;
+    margin-right: .45rem;
+}
+
+@media (max-width: 700px) {
+    .recherche-haut {
+        width: 100%;
+    }
+
+    .app-titre {
+        display: none;
+    }
+}
+
+/* ---------- Reçu imprimable ---------- */
+.page-impression {
+    background: #EEF1F4;
+    min-height: 100vh;
+    padding-bottom: 2rem;
+}
+
+.barre-impression {
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+    padding: .6rem 1.25rem;
+    background: #fff;
+    border-bottom: 1px solid #E4E7EC;
+    position: sticky;
+    top: 0;
+    z-index: 5;
+}
+
+.recu {
+    background: #fff;
+    color: #111;
+    margin: 1.5rem auto;
+    box-shadow: 0 6px 24px rgba(16, 24, 40, .10);
+    font-family: 'Roboto', 'Segoe UI', sans-serif;
+}
+
+.recu--a4 {
+    width: 190mm;
+    max-width: calc(100% - 2rem);
+    padding: 12mm 14mm;
+    font-size: 11pt;
+}
+
+.recu--80 {
+    width: 76mm;
+    max-width: calc(100% - 2rem);
+    padding: 4mm;
+    font-size: 8.5pt;
+}
+
+.recu-entete {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    border-bottom: 2px solid #111;
+    padding-bottom: 8px;
+}
+
+.recu-nom-centre {
+    font-weight: 700;
+    font-size: 1.1em;
+    text-transform: uppercase;
+    letter-spacing: .04em;
+}
+
+.recu-titre {
+    font-weight: 700;
+    letter-spacing: .12em;
+    font-size: .9em;
+}
+
+.recu-numero {
+    font-weight: 700;
+    font-size: 1.05em;
+}
+
+.recu-bloc-numero {
+    text-align: right;
+}
+
+.recu-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 10px 0;
+}
+
+.recu-table th,
+.recu-table td {
+    text-align: left;
+    padding: 4px 6px;
+    border-bottom: 1px solid #E4E7EC;
+    vertical-align: top;
+}
+
+.recu-table th {
+    width: 20%;
+    font-weight: 600;
+    color: #475467;
+    font-size: .92em;
+}
+
+.recu-montant {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    border: 2px solid #111;
+    padding: 8px 12px;
+    margin: 12px 0;
+    font-weight: 700;
+    font-size: 1.1em;
+}
+
+.recu-lettres {
+    font-style: italic;
+    margin: 10px 0 18px;
+}
+
+.recu-signature {
+    text-align: right;
+    margin-top: 22px;
+    font-size: .9em;
+}
+
+.recu-annule {
+    color: #B42318;
+    border: 3px solid #B42318;
+    text-align: center;
+    font-weight: 800;
+    letter-spacing: .2em;
+    padding: 6px;
+    margin-top: 14px;
+}
+
+.recu--80 .recu-entete {
+    flex-direction: column;
+}
+
+.recu--80 .recu-bloc-numero {
+    text-align: left;
+}
+
+.recu--80 .recu-table th {
+    width: 34%;
+}
+
+.recu--80 .recu-montant {
+    font-size: 1em;
+    padding: 6px;
+}
+
+.recu--80 .recu-lettres {
+    margin: 8px 0 12px;
+}
+
+@media print {
+    .sans-impression {
+        display: none !important;
+    }
+
+    .page-impression {
+        background: #fff;
+        padding: 0;
+    }
+
+    .recu {
+        box-shadow: none;
+        margin: 0;
+        width: auto;
+        max-width: none;
+        padding: 0;
+    }
+
+    body {
+        background: #fff !important;
+    }
+}

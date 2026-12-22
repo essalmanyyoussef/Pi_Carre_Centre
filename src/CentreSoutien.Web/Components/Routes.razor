@@ -1,0 +1,21 @@
+<Router AppAssembly="typeof(Program).Assembly">
+    <Found Context="routeData">
+        <AuthorizeRouteView RouteData="routeData" DefaultLayout="typeof(Layout.MainLayout)">
+            <NotAuthorized>
+                <MudPaper Class="pa-8" Elevation="0" Outlined="true">
+                    <MudText Typo="Typo.h5">Accès refusé</MudText>
+                    <MudText Typo="Typo.body1" Class="mt-2">
+                        Votre profil ne permet pas d'ouvrir cette page. Contactez l'administrateur du centre si vous pensez qu'il s'agit d'une erreur.
+                    </MudText>
+                    <MudButton Href="/" Variant="Variant.Filled" Color="Color.Primary" Class="mt-6">Retour au tableau de bord</MudButton>
+                </MudPaper>
+            </NotAuthorized>
+            <Authorizing>
+                <div class="chargement">
+                    <MudProgressCircular Indeterminate="true" Color="Color.Primary" />
+                </div>
+            </Authorizing>
+        </AuthorizeRouteView>
+        <FocusOnNavigate RouteData="routeData" Selector="h1" />
+    </Found>
+</Router>

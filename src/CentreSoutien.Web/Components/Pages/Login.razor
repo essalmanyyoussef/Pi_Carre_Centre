@@ -1,0 +1,64 @@
+@page "/login"
+@attribute [AllowAnonymous]
+@layout VideLayout
+@inject ParametresRepository Parametres
+
+<PageTitle>Connexion — Gestion du centre</PageTitle>
+
+<div class="login-page">
+    <div class="login-card">
+        <div class="login-marque">
+            <div class="login-logo">CS</div>
+            <div>
+                <h1>@_nomCentre</h1>
+                <p>Gestion des élèves, des groupes et des paiements</p>
+            </div>
+        </div>
+
+        @if (!string.IsNullOrEmpty(Erreur))
+        {
+            <div class="login-erreur">
+                Identifiant ou mot de passe incorrect. Vérifiez la saisie puis réessayez.
+            </div>
+        }
+
+        <form method="post" action="/auth/login">
+            <input type="hidden" name="retour" value="@Retour" />
+
+            <label for="utilisateur">Identifiant</label>
+            <input id="utilisateur" name="utilisateur" autocomplete="username" autofocus required />
+
+            <label for="motdepasse">Mot de passe</label>
+            <input id="motdepasse" name="motdepasse" type="password" autocomplete="current-password" required />
+
+            <button type="submit">Se connecter</button>
+        </form>
+
+        <p class="login-note">Accès réservé au personnel du centre.</p>
+    </div>
+</div>
+
+@code {
+    [SupplyParameterFromQuery(Name = "retour")] public string? Retour { get; set; }
+
+    [SupplyParameterFromQuery(Name = "erreur")] public string? Erreur { get; set; }
+
+    /// <summary>Paramètre ajouté automatiquement par l'authentification par cookie.</summary>
+    [SupplyParameterFromQuery(Name = "ReturnUrl")] public string? ReturnUrl { get; set; }
+
+    private string _nomCentre = "Centre de soutien scolaire";
+
+    protected override void OnInitialized()
+    {
+        _nomCentre = Parametres.NomCentre();
+        if (string.IsNullOrWhiteSpace(Retour))
+        {
+            Retour = string.IsNullOrWhiteSpace(ReturnUrl) ? "/" : ReturnUrl;
+        }
+
+        if (!Retour.StartsWith('/') || Retour.StartsWith("//"))
+        {
+            Retour = "/";
+        }
+    }
+}

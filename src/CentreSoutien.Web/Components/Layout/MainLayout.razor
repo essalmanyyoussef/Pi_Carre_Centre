@@ -1,0 +1,114 @@
+@inherits LayoutComponentBase
+@inject NavigationManager Navigation
+@inject ParametresRepository Parametres
+
+<MudThemeProvider @bind-IsDarkMode="_sombre" Theme="_theme" />
+<MudPopoverProvider />
+<MudDialogProvider />
+<MudSnackbarProvider />
+
+<MudLayout>
+    <MudAppBar Elevation="2" Color="Color.Primary" Dense="true">
+        <MudIconButton Icon="@Icons.Material.Filled.Menu" Color="Color.Inherit" Edge="Edge.Start"
+                       OnClick="@(() => _menuOuvert = !_menuOuvert)" aria-label="Afficher le menu" />
+
+        <MudText Typo="Typo.h6" Class="ml-3 app-titre">@_nomCentre</MudText>
+
+        <MudSpacer />
+
+        <div class="recherche-haut" @onkeydown="SurTouche">
+            <MudTextField @bind-Value="_recherche" Immediate="true"
+                          Placeholder="Rechercher un élève, un parent, un dossier…"
+                          Variant="Variant.Outlined" Margin="Margin.Dense"
+                          Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Search"
+                          AdornmentColor="Color.Inherit" Class="champ-recherche" />
+        </div>
+
+        <AuthorizeView Context="auth">
+            <Authorized>
+                <MudMenu AnchorOrigin="Origin.BottomRight" TransformOrigin="Origin.TopRight">
+                    <ActivatorContent>
+                        <MudButton Variant="Variant.Text" Color="Color.Inherit" Class="ml-2 bouton-utilisateur"
+                                   StartIcon="@Icons.Material.Filled.AccountCircle">
+                            <span class="utilisateur">
+                                <span class="utilisateur-nom">@NomAffiche(auth.User)</span>
+                                @if (RoleLisible(auth.User) != NomAffiche(auth.User))
+                                {
+                                    <span class="utilisateur-role">@RoleLisible(auth.User)</span>
+                                }
+                            </span>
+                        </MudButton>
+                    </ActivatorContent>
+                    <ChildContent>
+                        <MudMenuItem Href="/auth/logout" Icon="@Icons.Material.Filled.Logout">
+                            Se déconnecter
+                        </MudMenuItem>
+                    </ChildContent>
+                </MudMenu>
+            </Authorized>
+        </AuthorizeView>
+    </MudAppBar>
+
+    <MudDrawer @bind-Open="_menuOuvert" Elevation="1" Variant="DrawerVariant.Responsive" ClipMode="DrawerClipMode.Always">
+        <MudDrawerHeader Class="app-entete-menu">
+            <MudText Typo="Typo.subtitle1" Class="app-entete-menu-texte">Gestion du centre</MudText>
+        </MudDrawerHeader>
+        <NavMenu />
+    </MudDrawer>
+
+    <MudMainContent>
+        <MudContainer MaxWidth="MaxWidth.ExtraLarge" Class="py-6">
+            @Body
+        </MudContainer>
+    </MudMainContent>
+</MudLayout>
+
+@code {
+    private bool _menuOuvert = true;
+    private bool _sombre;
+    private string _recherche = "";
+    private string _nomCentre = "Centre de soutien scolaire";
+
+    private readonly MudTheme _theme = new()
+    {
+        PaletteLight = new PaletteLight
+        {
+            Primary = "#1B5E5A",
+            Secondary = "#C98A2B",
+            AppbarBackground = "#1B5E5A",
+            DrawerBackground = "#FFFFFF",
+            Background = "#F4F6F8",
+            TextPrimary = "#1F2933"
+        }
+    };
+
+    protected override void OnInitialized()
+    {
+        _nomCentre = Parametres.NomCentre();
+    }
+
+    private void SurTouche(KeyboardEventArgs evenement)
+    {
+        if (evenement.Key != "Enter")
+        {
+            return;
+        }
+
+        var terme = (_recherche ?? "").Trim();
+        Navigation.NavigateTo(terme.Length == 0 ? "/eleves" : "/eleves?q=" + Uri.EscapeDataString(terme));
+    }
+
+    private static string NomAffiche(System.Security.Claims.ClaimsPrincipal utilisateur)
+        => utilisateur.FindFirst(System.Security.Claims.ClaimTypes.GivenName)?.Value
+           ?? utilisateur.Identity?.Name
+           ?? "";
+
+    private static string RoleLisible(System.Security.Claims.ClaimsPrincipal utilisateur) => utilisateur switch
+    {
+        _ when utilisateur.IsInRole("Admin") => "Administrateur",
+        _ when utilisateur.IsInRole("Secretaire") => "Secrétaire",
+        _ when utilisateur.IsInRole("Professeur") => "Professeur",
+        _ when utilisateur.IsInRole("Lecture") => "Lecture seule",
+        _ => ""
+    };
+}

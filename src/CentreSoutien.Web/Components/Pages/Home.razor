@@ -1,0 +1,123 @@
+@page "/"
+@attribute [Authorize]
+@inject StatistiquesRepository Depot
+@inject NavigationManager Navigation
+
+<PageTitle>Tableau de bord</PageTitle>
+
+<MudText Typo="Typo.h5" Class="mb-1">Tableau de bord</MudText>
+<MudText Typo="Typo.body2" Class="mud-text-secondary mb-6">
+    @Dates.AujourdhuiEnToutesLettres()@(string.IsNullOrEmpty(_stats?.AnneeLibelle) ? "" : $" — année scolaire {_stats!.AnneeLibelle}")
+</MudText>
+
+@if (_stats is null)
+{
+    <div class="chargement"><MudProgressCircular Indeterminate="true" /></div>
+}
+else
+{
+    <MudGrid Spacing="3">
+        <MudItem xs="12" sm="6" md="3">
+            <MudPaper Class="pa-4 carte-stat" Elevation="0" Outlined="true">
+                <MudText Typo="Typo.overline" Class="mud-text-secondary">Élèves actifs</MudText>
+                <MudText Class="valeur">@_stats.ElevesActifs</MudText>
+                <MudText Typo="Typo.caption" Class="mud-text-secondary">@_stats.ElevesTotal inscrits au total</MudText>
+            </MudPaper>
+        </MudItem>
+        <MudItem xs="12" sm="6" md="3">
+            <MudPaper Class="pa-4 carte-stat" Elevation="0" Outlined="true">
+                <MudText Typo="Typo.overline" Class="mud-text-secondary">Groupes ouverts</MudText>
+                <MudText Class="valeur">@_stats.GroupesActifs</MudText>
+                <MudText Typo="Typo.caption" Class="mud-text-secondary">@_stats.InscriptionsActives inscriptions actives</MudText>
+            </MudPaper>
+        </MudItem>
+        <MudItem xs="12" sm="6" md="3">
+            <MudPaper Class="pa-4 carte-stat" Elevation="0" Outlined="true">
+                <MudText Typo="Typo.overline" Class="mud-text-secondary">Encaissé ce mois</MudText>
+                <MudText Class="valeur">@Argent.Afficher(_stats.EncaisseMois)</MudText>
+                <MudText Typo="Typo.caption" Class="mud-text-secondary">@_stats.PaiementsMois paiement(s)</MudText>
+            </MudPaper>
+        </MudItem>
+        <MudItem xs="12" sm="6" md="3">
+            <MudPaper Class="pa-4 carte-stat" Elevation="0" Outlined="true">
+                <MudText Typo="Typo.overline" Class="mud-text-secondary">Encaissé sur l'année</MudText>
+                <MudText Class="valeur">@Argent.Afficher(_stats.EncaisseAnnee)</MudText>
+                <MudText Typo="Typo.caption" Class="mud-text-secondary">Année @_stats.AnneeLibelle — @_stats.ProfesseursActifs professeur(s)</MudText>
+            </MudPaper>
+        </MudItem>
+    </MudGrid>
+
+    <div class="d-flex align-center justify-space-between mt-8 mb-2">
+        <MudText Typo="Typo.h6">Derniers paiements</MudText>
+        <MudButton Href="/eleves" Variant="Variant.Text" Color="Color.Primary" EndIcon="@Icons.Material.Filled.ArrowForward">
+            Voir les élèves
+        </MudButton>
+    </div>
+
+    <MudPaper Elevation="0" Outlined="true">
+        @if (_derniers.Count == 0)
+        {
+            <MudText Typo="Typo.body2" Class="pa-6 mud-text-secondary">Aucun paiement enregistré pour le moment.</MudText>
+        }
+        else
+        {
+            <MudSimpleTable Dense="true" Hover="true">
+                <thead>
+                    <tr>
+                        <th>Date</th>
+                        <th>Élève</th>
+                        <th>Type</th>
+                        <th>Mois</th>
+                        <th>Mode</th>
+                        <th>Reçu</th>
+                        <th class="text-right">Montant</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var paiement in _derniers)
+                    {
+                        <tr class="lien-ligne" @onclick="@(() => Navigation.NavigateTo($"/eleves/{paiement.EleveId}"))">
+                            <td>@Dates.Afficher(paiement.DatePaiement)</td>
+                            <td>@paiement.EleveNom</td>
+                            <td>@LibelleType(paiement.TypePaiement)</td>
+                            <td>@(paiement.MoisConcerne is null ? "—" : Dates.Mois(paiement.MoisConcerne))</td>
+                            <td>@paiement.ModePaiement</td>
+                            <td>@(paiement.NumeroRecu is null ? "—" : $"n° {paiement.NumeroRecu}")</td>
+                            <td class="text-right">
+                                @if (paiement.Statut == "Valide")
+                                {
+                                    <span class="text-nowrap">@Argent.Afficher(paiement.Montant)</span>
+                                }
+                                else
+                                {
+                                    <div class="text-nowrap">
+                                        <span style="text-decoration: line-through; color:#98A2B3;">@Argent.Afficher(paiement.Montant)</span>
+                                        <span style="color:#B42318; font-size:.78rem; font-weight:600; margin-left:.45rem;">annulé</span>
+                                    </div>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </MudSimpleTable>
+        }
+    </MudPaper>
+}
+
+@code {
+    private StatistiquesCentre? _stats;
+    private List<PaiementRecent> _derniers = new();
+
+    protected override void OnInitialized()
+    {
+        _stats = Depot.TableauDeBord();
+        _derniers = Depot.DerniersPaiements(8).ToList();
+    }
+
+    private static string LibelleType(string type) => type switch
+    {
+        "Mensualite" => "Mensualité",
+        "FraisInscription" => "Frais d'inscription",
+        _ => "Autre"
+    };
+}

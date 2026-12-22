@@ -1,0 +1,86 @@
+@page "/eleves"
+@attribute [Authorize(Roles = "Admin,Secretaire,Lecture")]
+@inject ElevesRepository Depot
+@inject NavigationManager Navigation
+
+<PageTitle>Élèves</PageTitle>
+
+<div class="entete-page">
+    <div>
+        <MudText Typo="Typo.h5" Class="mb-1">Élèves</MudText>
+        <MudText Typo="Typo.body2" Class="mud-text-secondary">
+            @_eleves.Count élève(s)@(string.IsNullOrWhiteSpace(_recherche) ? "" : $" pour « {_recherche} »") — cliquez sur une ligne pour ouvrir la fiche.
+        </MudText>
+    </div>
+
+    <MudTextField @bind-Value="_recherche" @bind-Value:after="Rechercher"
+                  Placeholder="Nom, téléphone ou n° de dossier"
+                  Variant="Variant.Outlined" Margin="Margin.Dense" Immediate="true"
+                  Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Search"
+                  Class="recherche-liste" />
+</div>
+
+<MudPaper Elevation="0" Outlined="true">
+    <MudTable T="EleveListeItem" Items="_eleves" Hover="true" Dense="true" Elevation="0"
+              OnRowClick="OuvrirFiche" Breakpoint="Breakpoint.Md">
+        <HeaderContent>
+            <MudTh><MudTableSortLabel T="EleveListeItem" SortBy="@(x => x.Matricule)">Dossier</MudTableSortLabel></MudTh>
+            <MudTh><MudTableSortLabel T="EleveListeItem" SortBy="@(x => x.Nom)">Nom et prénom</MudTableSortLabel></MudTh>
+            <MudTh><MudTableSortLabel T="EleveListeItem" SortBy="@(x => x.Niveaux)">Niveau</MudTableSortLabel></MudTh>
+            <MudTh><MudTableSortLabel T="EleveListeItem" SortBy="@(x => x.NomParent)">Parent</MudTableSortLabel></MudTh>
+            <MudTh><MudTableSortLabel T="EleveListeItem" SortBy="@(x => x.TelephoneParent)">Téléphone</MudTableSortLabel></MudTh>
+            <MudTh Class="text-right"><MudTableSortLabel T="EleveListeItem" SortBy="@(x => x.NbGroupes)">Groupes</MudTableSortLabel></MudTh>
+            <MudTh Class="text-right"><MudTableSortLabel T="EleveListeItem" SortBy="@(x => x.TotalPaye)">Total payé</MudTableSortLabel></MudTh>
+            <MudTh>Statut</MudTh>
+        </HeaderContent>
+        <RowTemplate>
+            <MudTd DataLabel="Dossier">@context.Matricule</MudTd>
+            <MudTd DataLabel="Nom">@context.NomComplet</MudTd>
+            <MudTd DataLabel="Niveau">@(string.IsNullOrEmpty(context.Niveaux) ? "—" : context.Niveaux)</MudTd>
+            <MudTd DataLabel="Parent">@(context.NomParent ?? "—")</MudTd>
+            <MudTd DataLabel="Téléphone">@(context.TelephoneParent ?? "—")</MudTd>
+            <MudTd DataLabel="Groupes" Class="text-right">@context.NbGroupes</MudTd>
+            <MudTd DataLabel="Total payé" Class="text-right">@Argent.Afficher(context.TotalPaye)</MudTd>
+            <MudTd DataLabel="Statut">
+                @if (context.EstActif)
+                {
+                    <MudChip T="string" Size="Size.Small" Color="Color.Success" Variant="Variant.Text">Actif</MudChip>
+                }
+                else
+                {
+                    <MudChip T="string" Size="Size.Small" Color="Color.Default" Variant="Variant.Text">Inactif</MudChip>
+                }
+            </MudTd>
+        </RowTemplate>
+        <NoRecordsContent>
+            <MudText Typo="Typo.body2" Class="pa-6 mud-text-secondary">
+                Aucun élève ne correspond à cette recherche.
+            </MudText>
+        </NoRecordsContent>
+    </MudTable>
+</MudPaper>
+
+@code {
+    [SupplyParameterFromQuery(Name = "q")] public string? Q { get; set; }
+
+    private List<EleveListeItem> _eleves = new();
+    private string? _recherche;
+
+    protected override void OnParametersSet()
+    {
+        _recherche = Q;
+        Charger();
+    }
+
+    private void Rechercher() => Charger();
+
+    private void Charger() => _eleves = Depot.Rechercher(_recherche).ToList();
+
+    private void OuvrirFiche(TableRowClickEventArgs<EleveListeItem> args)
+    {
+        if (args.Item is not null)
+        {
+            Navigation.NavigateTo($"/eleves/{args.Item.EleveId}");
+        }
+    }
+}

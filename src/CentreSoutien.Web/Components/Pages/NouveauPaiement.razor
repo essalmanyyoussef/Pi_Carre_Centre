@@ -1,0 +1,261 @@
+@page "/paiements/nouveau"
+@attribute [Authorize(Roles = "Admin,Secretaire")]
+@inject PaiementsRepository Depot
+@inject ParametresRepository Parametres
+@inject NavigationManager Navigation
+
+<PageTitle>Nouveau paiement</PageTitle>
+
+<div class="entete-page">
+    <div>
+        <MudButton Href="/paiements" Variant="Variant.Text" Color="Color.Primary" Size="Size.Small"
+                   StartIcon="@Icons.Material.Filled.ArrowBack" Class="px-0 mb-2">
+            Paiements
+        </MudButton>
+        <MudText Typo="Typo.h5" Class="mb-1">Nouveau paiement</MudText>
+        <MudText Typo="Typo.body2" Class="mud-text-secondary">
+            Le reçu est numéroté automatiquement à l'enregistrement, dans la même transaction que le paiement.
+        </MudText>
+    </div>
+</div>
+
+<MudPaper Class="pa-6" Elevation="0" Outlined="true" Style="max-width:860px;">
+    <MudGrid Spacing="3">
+        <MudItem xs="12">
+            <MudAutocomplete T="EleveOption" @bind-Value="_eleve" @bind-Value:after="EleveChoisi" SearchFunc="ChercherEleves"
+                             Label="Élève" Placeholder="Tapez un nom ou un numéro de dossier"
+                             Variant="Variant.Outlined" Margin="Margin.Dense"
+                             ToStringFunc="@(e => e is null ? "" : e.ToString())"
+                             ResetValueOnEmptyText="true" CoerceText="true" MaxItems="20"
+                             Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.PersonSearch" />
+        </MudItem>
+
+        <MudItem xs="12" md="4">
+            <MudSelect T="string" Label="Type de paiement" Value="_type" ValueChanged="ChangerType"
+                       Variant="Variant.Outlined" Margin="Margin.Dense">
+                <MudSelectItem T="string" Value="@("Mensualite")">Mensualité</MudSelectItem>
+                <MudSelectItem T="string" Value="@("FraisInscription")">Frais d'inscription</MudSelectItem>
+                <MudSelectItem T="string" Value="@("Autre")">Autre</MudSelectItem>
+            </MudSelect>
+        </MudItem>
+
+        <MudItem xs="12" md="4">
+            <MudSelect T="string" Label="Mois concerné" Value="_mois" ValueChanged="ChangerMois"
+                       Variant="Variant.Outlined" Margin="Margin.Dense" Disabled="@(_type != "Mensualite")">
+                @foreach (var mois in _moisPossibles)
+                {
+                    <MudSelectItem T="string" Value="@mois">@Dates.Mois(mois + "-01")</MudSelectItem>
+                }
+            </MudSelect>
+        </MudItem>
+
+        <MudItem xs="12" md="4">
+            <MudTextField @bind-Value="_montantTexte" Label="Montant" Placeholder="300,00"
+                          Variant="Variant.Outlined" Margin="Margin.Dense"
+                          Adornment="Adornment.End" AdornmentText="DH" />
+        </MudItem>
+
+        <MudItem xs="12" md="4">
+            <MudSelect T="string" Label="Mode de paiement" Value="_mode" ValueChanged="ChangerMode"
+                       Variant="Variant.Outlined" Margin="Margin.Dense">
+                <MudSelectItem T="string" Value="@("Espece")">Espèces</MudSelectItem>
+                <MudSelectItem T="string" Value="@("Cheque")">Chèque</MudSelectItem>
+                <MudSelectItem T="string" Value="@("Virement")">Virement</MudSelectItem>
+                <MudSelectItem T="string" Value="@("Autre")">Autre</MudSelectItem>
+            </MudSelect>
+        </MudItem>
+
+        <MudItem xs="12" md="4">
+            <MudTextField @bind-Value="_reference" Label="Référence"
+                          Placeholder="@(_mode == "Cheque" ? "Numéro du chèque (obligatoire)" : "Facultatif")"
+                          Variant="Variant.Outlined" Margin="Margin.Dense"
+                          HelperText="@(_mode == "Cheque" ? "Obligatoire pour un chèque" : "")" />
+        </MudItem>
+
+        <MudItem xs="12" md="4">
+            <MudTextField @bind-Value="_payeur" Label="Payeur" Placeholder="Nom de la personne qui paie"
+                          Variant="Variant.Outlined" Margin="Margin.Dense" />
+        </MudItem>
+
+        <MudItem xs="12">
+            <MudTextField @bind-Value="_observation" Label="Observation" Placeholder="Facultatif"
+                          Variant="Variant.Outlined" Margin="Margin.Dense" Lines="2" />
+        </MudItem>
+    </MudGrid>
+
+    @if (_erreurs.Count > 0)
+    {
+        <MudAlert Severity="Severity.Error" Variant="Variant.Outlined" Class="mt-4">
+            <ul class="mb-0">
+                @foreach (var erreur in _erreurs)
+                {
+                    <li>@erreur</li>
+                }
+            </ul>
+        </MudAlert>
+    }
+
+    <div class="d-flex justify-end gap-2 mt-6">
+        <MudButton Href="/paiements" Variant="Variant.Text">Annuler</MudButton>
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Save"
+                   OnClick="Enregistrer" Disabled="_enregistrement">
+            Enregistrer et imprimer le reçu
+        </MudButton>
+    </div>
+</MudPaper>
+
+@code {
+    [CascadingParameter] private Task<AuthenticationState>? AuthState { get; set; }
+
+    private EleveOption? _eleve;
+    private string _type = "Mensualite";
+    private string _mois = "";
+    private string _montantTexte = "";
+    private string _mode = "Espece";
+    private string? _reference;
+    private string? _payeur;
+    private string? _observation;
+
+    private List<string> _moisPossibles = new();
+    private List<string> _erreurs = new();
+    private bool _enregistrement;
+    private string _utilisateur = "systeme";
+    private long? _anneeScolaireId;
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (AuthState is not null)
+        {
+            var etat = await AuthState;
+            _utilisateur = etat.User.FindFirst(System.Security.Claims.ClaimTypes.GivenName)?.Value
+                           ?? etat.User.Identity?.Name
+                           ?? "systeme";
+        }
+
+        var annee = Parametres.AnneeActive();
+        if (annee is not null)
+        {
+            _anneeScolaireId = annee.AnneeScolaireId;
+            var debut = DateTime.Parse(annee.DateDebut);
+            var fin = DateTime.Parse(annee.DateFin);
+            for (var mois = new DateTime(debut.Year, debut.Month, 1); mois <= fin; mois = mois.AddMonths(1))
+            {
+                _moisPossibles.Add(mois.ToString("yyyy-MM"));
+            }
+        }
+
+        _mois = DateTime.Today.ToString("yyyy-MM");
+        if (!_moisPossibles.Contains(_mois) && _moisPossibles.Count > 0)
+        {
+            _mois = _moisPossibles[^1];
+        }
+    }
+
+    /// <summary>Pré-remplit le payeur et la mensualité dès que l'élève est choisi.</summary>
+    private void EleveChoisi()
+    {
+        if (_eleve is null)
+        {
+            return;
+        }
+
+        if (string.IsNullOrWhiteSpace(_payeur))
+        {
+            _payeur = _eleve.NomParent;
+        }
+
+        if (string.IsNullOrWhiteSpace(_montantTexte))
+        {
+            var mensualite = Depot.MensualiteSuggeree(_eleve.EleveId);
+            if (mensualite > 0)
+            {
+                _montantTexte = Argent.AfficherSansDevise(mensualite);
+            }
+        }
+    }
+
+    private Task<IEnumerable<EleveOption>> ChercherEleves(string valeur, CancellationToken annulation)
+        => Task.FromResult(Depot.ElevesPourSelection(valeur).AsEnumerable());
+
+    private void ChangerType(string valeur)
+    {
+        _type = valeur;
+        if (_type != "Mensualite")
+        {
+            _mois = "";
+        }
+    }
+
+    private void ChangerMois(string valeur) => _mois = valeur;
+
+    private void ChangerMode(string valeur) => _mode = valeur;
+
+    private void Enregistrer()
+    {
+        _erreurs.Clear();
+
+        var montant = Argent.Analyser(_montantTexte);
+
+        if (_eleve is null)
+        {
+            _erreurs.Add("Choisissez l'élève qui paie.");
+        }
+
+        if (montant is null or <= 0)
+        {
+            _erreurs.Add("Saisissez un montant supérieur à zéro (ex. : 300,00).");
+        }
+
+        if (_type == "Mensualite" && string.IsNullOrEmpty(_mois))
+        {
+            _erreurs.Add("Choisissez le mois concerné par la mensualité.");
+        }
+
+        if (string.IsNullOrWhiteSpace(_mode))
+        {
+            _erreurs.Add("Choisissez le mode de paiement.");
+        }
+
+        if (_mode == "Cheque" && string.IsNullOrWhiteSpace(_reference))
+        {
+            _erreurs.Add("Un paiement par chèque doit porter le numéro du chèque.");
+        }
+
+        if (_anneeScolaireId is null)
+        {
+            _erreurs.Add("Aucune année scolaire active : ouvrez Paramètres pour en définir une.");
+        }
+
+        if (_erreurs.Count > 0)
+        {
+            return;
+        }
+
+        _enregistrement = true;
+
+        try
+        {
+            var resultat = Depot.CreerPaiementAvecRecu(new SaisiePaiement
+            {
+                AnneeScolaireId = _anneeScolaireId!.Value,
+                EleveId = _eleve!.EleveId,
+                TypePaiement = _type,
+                MoisConcerne = _type == "Mensualite" ? _mois + "-01" : null,
+                DatePaiement = Dates.HorodatageIso(),
+                Montant = montant!.Value,
+                ModePaiement = _mode,
+                Reference = string.IsNullOrWhiteSpace(_reference) ? null : _reference.Trim(),
+                PayeurNom = string.IsNullOrWhiteSpace(_payeur) ? _eleve.NomParent : _payeur!.Trim(),
+                Observation = string.IsNullOrWhiteSpace(_observation) ? null : _observation.Trim(),
+                Utilisateur = _utilisateur
+            });
+
+            Navigation.NavigateTo($"/recu/{resultat.PaiementId}");
+        }
+        catch (Exception ex)
+        {
+            _erreurs.Add("Enregistrement impossible : " + ex.Message);
+            _enregistrement = false;
+        }
+    }
+}
